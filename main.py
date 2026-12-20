@@ -53,13 +53,38 @@ st.divider()
 st.subheader('📋 Histórico')
 if os.path.exists(ARQUIVO_PONTO):
   df = pd.read_csv(ARQUIVO_PONTO, delimiter=';')
-  st.dataframe(df.iloc[::-1], use_container_width=True, hide_index=True)
 
-  with open(ARQUIVO_PONTO, 'rb') as f:
-    st.download_button(
-        label='📥 Baixar Planilha (CSV)',
-        data=f,
-        file_name='meu_ponto.csv',
-        mime='text/csv',
-        use_container_width=True,
-    )
+  if not df.empty:
+    # Mostra os mais recentes primeiro
+    st.dataframe(df.iloc[::-1], use_container_width=True, hide_index=True)
+
+    # --- NOVA FUNÇÃO: EXCLUIR REGISTRO ---
+    with st.expander('🗑️ Excluir um registro'):
+      # Cria uma lista legível com Data, Hora e Tipo para escolher no telemóvel
+      opcoes = [
+          f"{i} | {row['Data']} às {row['Hora']} ({row['Tipo']})"
+          for i, row in df.iterrows()
+      ]
+      # Inverte para mostrar os mais recentes no topo da lista
+      opcoes_invertidas = opcoes[::-1]
+
+      escolha = st.selectbox('Selecione o registro:', opcoes_invertidas)
+
+      if st.button('Confirmar Exclusão', type='primary'):
+        # Pega o índice original da linha antes do "|"
+        indice_para_apagar = int(escolha.split(' | ')[0])
+        df = df.drop(indice_para_apagar)
+        df.to_csv(ARQUIVO_PONTO, sep=';', index=False, encoding='utf-8')
+        st.rerun()  # Atualiza a tela imediatamente
+
+    # Botão para baixar a planilha
+    with open(ARQUIVO_PONTO, 'rb') as f:
+      st.download_button(
+          label='📥 Baixar Planilha (CSV)',
+          data=f,
+          file_name='meu_ponto.csv',
+          mime='text/csv',
+          use_container_width=True,
+      )
+  else:
+    st.info('Ainda não existem registros salvos.')
