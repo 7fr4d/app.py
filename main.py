@@ -2,6 +2,7 @@ from datetime import datetime
 import pandas as pd
 import streamlit as st
 from streamlit_gsheets import GSheetsConnection
+import holidays 
 
 st.set_page_config(page_title="Meu Ponto", page_icon="⏰")
 
@@ -14,10 +15,19 @@ def carregar_dados():
 
 def registrar_ponto(tipo, obs):
   agora = datetime.now()
+  feriados_pt = holidays.PT()
   data_atual = agora.strftime("%d/%m/%Y")
   hora_atual = agora.strftime("%H:%M:%S")
 
   if not obs.strip():
+    observacao_final = obs
+  elif agora.date() in feriados_pt:
+    nome_feriado = feriados_pt.get(agora.date())
+    observacao_final = f"Feriado ({nome_feriado})"
+  elif agora.weekday() ==6:
+    observacao_final = "Domingo"
+  else:
+    observacao_final = "Dia normal"
     obs = "Sem observação"
 
   df_atual = carregar_dados()
